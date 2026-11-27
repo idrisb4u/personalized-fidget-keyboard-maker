@@ -11,6 +11,7 @@ export type LegendStyle = 'embossed' | 'debossed';
 export type CaseStyle = 'rounded' | 'chamfered';
 export type KeyringPosition = 'left' | 'right' | 'top';
 export type StemTolerance = 'tight' | 'standard' | 'loose';
+export type AcousticProfile = 'thock-closed' | 'pop-vented' | 'open-bottom';
 export type ViewMode = 'assembled' | 'exploded' | 'print-bed';
 
 export interface KeyConfig {
@@ -33,6 +34,7 @@ export interface FidgetConfig {
   legendDepth: number;
   switchTolerance: number;
   stemTolerance: StemTolerance;
+  acousticProfile: AcousticProfile;
   baseHeight: number;
   shroudHeight: number;
   keys: KeyConfig[];

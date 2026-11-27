@@ -45,7 +45,8 @@ export const DEFAULT_CONFIG: FidgetConfig = {
   legendDepth: 0.7,
   switchTolerance: 0.1,
   stemTolerance: 'standard',
-  baseHeight: 11.5,
+  acousticProfile: 'thock-closed',
+  baseHeight: 12.5,
   shroudHeight: 8.6,
   keys: DEFAULT_KEYS.slice(0, 4),
 };

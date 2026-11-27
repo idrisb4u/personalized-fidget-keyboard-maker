@@ -13,6 +13,7 @@ import {
   Copy,
 } from 'lucide-react';
 import {
+  AcousticProfile,
   CaseStyle,
   FidgetConfig,
   KeyConfig,
@@ -591,6 +592,42 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                       }`}
                     >
                       {tol}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <div className="mb-1.5 text-[11px] text-slate-400">
+                  Acoustic Chamber (Sound Tuning)
+                </div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(
+                    [
+                      { id: 'thock-closed', label: 'Deep Thock', sub: '2mm floor' },
+                      { id: 'pop-vented', label: 'Crisp Pop', sub: 'Sound port' },
+                      { id: 'open-bottom', label: 'Open Base', sub: 'No floor' },
+                    ] as Array<{ id: AcousticProfile; label: string; sub: string }>
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() =>
+                        onUpdateConfig((p) => ({
+                          ...p,
+                          acousticProfile: opt.id,
+                          baseHeight:
+                            opt.id !== 'open-bottom' && p.baseHeight < 12.2 ? 12.5 : p.baseHeight,
+                        }))
+                      }
+                      className={`rounded-lg border px-2 py-1.5 text-center transition ${
+                        config.acousticProfile === opt.id
+                          ? 'border-indigo-500 bg-indigo-500/20 text-white'
+                          : 'border-slate-800 bg-slate-900 text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      <div className="text-[11px] font-semibold">{opt.label}</div>
+                      <div className="text-[10px] opacity-75">{opt.sub}</div>
                     </button>
                   ))}
                 </div>

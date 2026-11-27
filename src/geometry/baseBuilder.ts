@@ -223,7 +223,9 @@ function buildKeyringLugGeometry(
 export function buildBaseGeometry(config: FidgetConfig): THREE.BufferGeometry {
   const { Manifold } = getManifold();
   const slots = computeKeySlots(config.keyCount, config.layout);
-  const plateTopY = Math.max(10.5, Math.min(15.0, config.baseHeight));
+  const acoustic = config.acousticProfile ?? 'thock-closed';
+  const minPlateY = acoustic === 'open-bottom' ? 10.5 : 12.2;
+  const plateTopY = Math.max(minPlateY, Math.min(15.5, config.baseHeight));
   const shroudHeight = Math.max(0.0, Math.min(10.5, config.shroudHeight ?? 8.6));
   const totalHeight = plateTopY + shroudHeight;
 
@@ -252,7 +254,7 @@ export function buildBaseGeometry(config: FidgetConfig): THREE.BufferGeometry {
   const bodyMan = addParts.length === 1 ? addParts[0] : Manifold.union(addParts);
   if (addParts.length > 1) addParts.forEach((p) => p.delete());
 
-  // 3. Subtract: recessed keywell + switch cutouts + optional keyring hole
+  // 3. Subtract: recessed keywell + switch cutouts + acoustic chamber/vents + optional keyring hole
   const subParts: ReturnType<typeof geometryToManifold>[] = [];
 
   if (shroudHeight > 0.1) {
@@ -270,10 +272,13 @@ export function buildBaseGeometry(config: FidgetConfig): THREE.BufferGeometry {
   const chamferDrop = Math.max(1.0, pocketHalf - cutHalf);
   const chamferBottomY = plateBottomY - chamferDrop;
 
+  // Enclosed floor leaves a 2.0mm solid soundboard at Y=0..2.0 (with 9mm+ clear cavity for 8.3mm switch pins)
+  const cavityStartY = acoustic === 'open-bottom' ? -0.6 : 2.0;
+
   // Support-free right-side-up cavity: 16.4mm pocket -> 45-deg taper -> 14.1mm plate cutout
   const cutterGeo = buildLoftedRoundedSquare(
     [
-      { y: -0.6, halfSize: pocketHalf, radius: 0.5 },
+      { y: cavityStartY, halfSize: pocketHalf, radius: 0.5 },
       { y: chamferBottomY, halfSize: pocketHalf, radius: 0.5 },
       { y: plateBottomY, halfSize: cutHalf, radius: 0.2 },
       { y: plateTopY + 1.2, halfSize: cutHalf, radius: 0.2 },
@@ -287,6 +292,15 @@ export function buildBaseGeometry(config: FidgetConfig): THREE.BufferGeometry {
     subParts.push(baseCutterMan.translate([slot.x, 0, slot.y]));
   }
   baseCutterMan.delete();
+
+  // Tuned 4.5mm acoustic bass-reflex sound port under each switch for crisp, louder click projection
+  if (acoustic === 'pop-vented') {
+    const portCyl = Manifold.cylinder(3.2, 2.25, 2.25, 24, false).rotate([-90, 0, 0]);
+    for (const slot of slots) {
+      subParts.push(portCyl.translate([slot.x, -0.6, slot.y]));
+    }
+    portCyl.delete();
+  }
 
   if (holeCoords) {
     const holeCyl = Manifold.cylinder(totalHeight + 2.0, holeRadius, holeRadius, 32, false)

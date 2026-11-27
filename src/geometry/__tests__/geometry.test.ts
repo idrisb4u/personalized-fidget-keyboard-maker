@@ -32,13 +32,13 @@ describe('Geometry Engine — Manifold & Cherry MX Spec Verification', () => {
 
   it('builds watertight manifold base geometries across layouts and keyring options', () => {
     const cases: Array<Partial<FidgetConfig>> = [
-      { keyCount: 1, layout: 'straight', hasKeyring: true, keyringPosition: 'top', caseStyle: 'rounded' },
-      { keyCount: 4, layout: 'straight', hasKeyring: true, keyringPosition: 'left', caseStyle: 'rounded' },
-      { keyCount: 3, layout: 'right-angle', hasKeyring: true, keyringPosition: 'right', caseStyle: 'chamfered' },
-      { keyCount: 4, layout: 'grid', hasKeyring: false, caseStyle: 'rounded' },
-      { keyCount: 4, layout: 't-shape', hasKeyring: false, caseStyle: 'chamfered' },
-      { keyCount: 5, layout: 'staggered', hasKeyring: true, keyringPosition: 'left', caseStyle: 'rounded' },
-      { keyCount: 4, layout: 'vertical', hasKeyring: true, keyringPosition: 'top', caseStyle: 'rounded' },
+      { keyCount: 1, layout: 'straight', hasKeyring: true, keyringPosition: 'top', caseStyle: 'rounded', acousticProfile: 'thock-closed' },
+      { keyCount: 4, layout: 'straight', hasKeyring: true, keyringPosition: 'left', caseStyle: 'rounded', acousticProfile: 'pop-vented' },
+      { keyCount: 3, layout: 'right-angle', hasKeyring: true, keyringPosition: 'right', caseStyle: 'chamfered', acousticProfile: 'thock-closed' },
+      { keyCount: 4, layout: 'grid', hasKeyring: false, caseStyle: 'rounded', acousticProfile: 'open-bottom' },
+      { keyCount: 4, layout: 't-shape', hasKeyring: false, caseStyle: 'chamfered', acousticProfile: 'thock-closed' },
+      { keyCount: 5, layout: 'staggered', hasKeyring: true, keyringPosition: 'left', caseStyle: 'rounded', acousticProfile: 'pop-vented' },
+      { keyCount: 4, layout: 'vertical', hasKeyring: true, keyringPosition: 'top', caseStyle: 'rounded', acousticProfile: 'thock-closed' },
     ];
 
     for (const override of cases) {

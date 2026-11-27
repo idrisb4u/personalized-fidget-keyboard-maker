@@ -112,11 +112,12 @@ export interface BuiltKeycap {
 }
 
 const KEYCAP_HEIGHT_MM = 8.8;
-const KEYCAP_ROOF_CEILING_MM = 7.1;
+const KEYCAP_ROOF_CEILING_MM = 6.9;
 
 /**
  * Builds a guaranteed watertight 2-manifold Cherry MX compatible keycap
- * with internal cross (+) stem and optional embossed/debossed letter or clipart.
+ * with thick 1.55mm walls / 1.9mm roof for deeper acoustic resonance,
+ * internal cross (+) stem, and optional embossed/debossed letter or clipart.
  */
 export function buildKeycapGeometry(
   key: KeyConfig,
@@ -135,20 +136,20 @@ export function buildKeycapGeometry(
     metalness: 0.05,
   });
 
-  // 1. Outer sculpted keycap body (18.0mm base -> 13.4mm top)
+  // 1. Outer sculpted keycap body (18.0mm base -> 13.6mm top)
   const outerGeo = buildLoftedRoundedSquare([
     { y: 0.0, halfSize: 9.0, radius: 2.0 },
-    { y: 7.2, halfSize: 7.15, radius: 1.5 },
-    { y: KEYCAP_HEIGHT_MM, halfSize: 6.7, radius: 1.4 },
+    { y: 7.2, halfSize: 7.25, radius: 1.5 },
+    { y: KEYCAP_HEIGHT_MM, halfSize: 6.8, radius: 1.4 },
   ]);
   const outerMan = geometryToManifold(outerGeo);
   outerGeo.dispose();
 
-  // 2. Hollow underside cavity (leaves >= 1.35mm walls & 1.7mm roof)
+  // 2. Hollow underside cavity (leaves >= 1.55mm walls & 1.9mm roof for deeper thock)
   const cavityGeo = buildLoftedRoundedSquare([
-    { y: -0.5, halfSize: 7.6, radius: 1.4 },
-    { y: 6.2, halfSize: 5.75, radius: 1.05 },
-    { y: KEYCAP_ROOF_CEILING_MM, halfSize: 5.4, radius: 0.95 },
+    { y: -0.5, halfSize: 7.45, radius: 1.4 },
+    { y: 6.0, halfSize: 5.65, radius: 1.0 },
+    { y: KEYCAP_ROOF_CEILING_MM, halfSize: 5.3, radius: 0.9 },
   ]);
   const cavityMan = geometryToManifold(cavityGeo);
   cavityGeo.dispose();

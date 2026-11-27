@@ -91,6 +91,7 @@ export const App: React.FC = () => {
     config.keyringPosition,
     config.keyringHoleDiameter,
     config.switchTolerance,
+    config.acousticProfile,
     config.baseHeight,
     config.shroudHeight,
   ]);
