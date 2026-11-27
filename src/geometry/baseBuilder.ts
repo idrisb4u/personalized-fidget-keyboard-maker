@@ -11,6 +11,8 @@ import {
 import { buildLoftedRoundedSquare } from './keycapBuilder';
 import { geometryToManifold, getManifold, manifoldToGeometry } from './manifoldEngine';
 
+const OUTER_BEVEL_MM = 0.45;
+
 function createPadPolygon(
   size: number,
   cornerRadius: number,
@@ -126,7 +128,6 @@ function extrudePolygonsToY(
     bevelSegments: bevel > 0 ? 1 : 0,
   });
 
-  // Rotate +90 deg around X so 2D (x, y) maps to 3D (x, Y_up, z)
   geo.rotateX(Math.PI / 2);
   geo.computeBoundingBox();
   if (geo.boundingBox) {
@@ -139,8 +140,9 @@ function computeKeyringAnchor(
   slots: KeySlotPosition[],
   position: FidgetConfig['keyringPosition']
 ): { holeX: number; holeZ: number; dirX: number; dirZ: number } {
-  const padHalf = CELL_PAD_MM / 2 + 0.8; // include outer 0.8mm bezel chamfer
-  const holeOffsetFromEdge = 5.5;
+  const padHalf = CELL_PAD_MM / 2 + OUTER_BEVEL_MM;
+  // Compact minimal keyring offset (just enough wall between case and hole)
+  const holeOffsetFromEdge = 3.2;
 
   if (position === 'right') {
     const maxX = Math.max(...slots.map((s) => s.x));
@@ -183,18 +185,19 @@ function buildKeyringLugGeometry(
   dirX: number,
   dirZ: number
 ): THREE.BufferGeometry {
-  const outerRadius = Math.max(6.0, holeRadius + 3.6);
-  const bevel = 0.6;
+  // Minimal 1.8mm ring wall around the keyring hole
+  const outerRadius = Math.max(3.4, holeRadius + 1.8);
+  const bevel = 0.35;
   const shape = new THREE.Shape();
 
-  const backX = -10.0;
+  const backX = -6.0;
   shape.moveTo(backX, -outerRadius);
   shape.lineTo(0, -outerRadius);
   shape.absarc(0, 0, outerRadius, -Math.PI / 2, Math.PI / 2, false);
   shape.lineTo(backX, outerRadius);
   shape.closePath();
 
-  const innerHeight = Math.max(2, lugHeight - bevel * 2);
+  const innerHeight = Math.max(1.5, lugHeight - bevel * 2);
   const geo = new THREE.ExtrudeGeometry(shape, {
     depth: innerHeight,
     bevelEnabled: true,
@@ -224,17 +227,16 @@ function buildVaultedAcousticTunnel(
   const dz = b.y - a.y;
   const dist = Math.hypot(dx, dz);
 
-  // Start 0.3mm above floorY and shorten span slightly so ends sit cleanly inside adjacent pockets
-  // without coplanar face collisions on grid corners
+  // Compact 45-deg vaulted tunnel staying well below the 8.3mm plateBottomY
   const y0 = floorY + 0.3;
   const span = Math.max(4, dist - 2.0);
   const shape = new THREE.Shape();
-  shape.moveTo(-4.6, y0);
-  shape.lineTo(4.6, y0);
-  shape.lineTo(4.6, y0 + 2.8);
-  shape.lineTo(0.6, y0 + 6.8);
-  shape.lineTo(-0.6, y0 + 6.8);
-  shape.lineTo(-4.6, y0 + 2.8);
+  shape.moveTo(-3.8, y0);
+  shape.lineTo(3.8, y0);
+  shape.lineTo(3.8, y0 + 2.0);
+  shape.lineTo(0.6, y0 + 5.2);
+  shape.lineTo(-0.6, y0 + 5.2);
+  shape.lineTo(-3.8, y0 + 2.0);
   shape.closePath();
 
   const geo = new THREE.ExtrudeGeometry(shape, {
@@ -250,34 +252,36 @@ function buildVaultedAcousticTunnel(
 }
 
 /**
- * Builds the complete, guaranteed watertight 2-manifold Cherry MX fidget keyboard base
- * with a raised recessed bezel shroud and acoustic chamber tuned for Loud / Pitch / Soft.
- * Prints right-side up cleanly with zero supports via 45-deg internal chamfers.
+ * Builds the filament-optimized, watertight 2-manifold Cherry MX fidget keyboard base
+ * with minimal height (bare required for 8.3mm switch pins + floor), thin 1.6mm printable
+ * bezel walls, recessed switch-hiding shroud, and compact 4.5mm-tall keyring notch.
  */
 export function buildBaseGeometry(config: FidgetConfig): THREE.BufferGeometry {
   const { Manifold } = getManifold();
   const slots = computeKeySlots(config.keyCount, config.layout);
   const acoustic = config.acousticProfile ?? 'soft';
-  const minPlateY = acoustic === 'soft' ? 12.8 : 12.2;
-  const plateTopY = Math.max(minPlateY, Math.min(15.5, config.baseHeight));
-  const shroudHeight = Math.max(0.0, Math.min(10.5, config.shroudHeight ?? 8.6));
+
+  // Bare minimum plateTopY: floor (1.0mm or 1.4mm) + 8.3mm switch pins + 0.5mm clearance
+  const minPlateY = acoustic === 'soft' ? 10.2 : 9.8;
+  const plateTopY = Math.max(minPlateY, Math.min(14.5, config.baseHeight));
+  const shroudHeight = Math.max(0.0, Math.min(10.0, config.shroudHeight ?? 7.8));
   const totalHeight = plateTopY + shroudHeight;
 
-  // 1. Unified outer case body (0 .. totalHeight) with 0.8mm 45-deg top & bottom chamfer
-  const outerPolys = unionSlotFootprint(slots, CELL_PAD_MM, 3.2, config.caseStyle);
-  const outerGeo = extrudePolygonsToY(outerPolys, totalHeight, 0.8);
+  // 1. Unified outer case body (0 .. totalHeight) with lean 0.45mm 45-deg top & bottom chamfer
+  const outerPolys = unionSlotFootprint(slots, CELL_PAD_MM, 2.2, config.caseStyle);
+  const outerGeo = extrudePolygonsToY(outerPolys, totalHeight, OUTER_BEVEL_MM);
   const outerMan = geometryToManifold(outerGeo);
   outerGeo.dispose();
 
   const addParts: ReturnType<typeof geometryToManifold>[] = [outerMan];
 
-  // 2. Optional Keyring Lug (flush with bottom print bed, sleek profile height)
+  // 2. Minimal Keyring Notch (low-profile 4.5mm tab flush on print bed)
   let holeCoords: { x: number; z: number } | null = null;
-  const holeRadius = Math.max(1.5, Math.min(4.0, config.keyringHoleDiameter / 2));
+  const holeRadius = Math.max(1.25, Math.min(3.0, config.keyringHoleDiameter / 2));
 
   if (config.hasKeyring) {
     const anchor = computeKeyringAnchor(slots, config.keyringPosition);
-    const lugHeight = Math.min(totalHeight, Math.max(10.0, plateTopY - 0.5));
+    const lugHeight = Math.min(totalHeight, 4.5);
     const lugGeo = buildKeyringLugGeometry(holeRadius, lugHeight, anchor.dirX, anchor.dirZ);
     lugGeo.translate(anchor.holeX, 0, anchor.holeZ);
     addParts.push(geometryToManifold(lugGeo));
@@ -288,11 +292,11 @@ export function buildBaseGeometry(config: FidgetConfig): THREE.BufferGeometry {
   const bodyMan = addParts.length === 1 ? addParts[0] : Manifold.union(addParts);
   if (addParts.length > 1) addParts.forEach((p) => p.delete());
 
-  // 3. Subtract: recessed keywell + switch cutouts + acoustic chamber/ports + optional keyring hole
+  // 3. Subtract: recessed keywell + switch cutouts + acoustic chamber/ports + keyring hole
   const subParts: ReturnType<typeof geometryToManifold>[] = [];
 
   if (shroudHeight > 0.1) {
-    const wellPolys = unionSlotFootprint(slots, KEYWELL_PAD_MM, 1.6, config.caseStyle);
+    const wellPolys = unionSlotFootprint(slots, KEYWELL_PAD_MM, 1.4, config.caseStyle);
     const wellGeo = extrudePolygonsToY(wellPolys, shroudHeight + 1.2, 0);
     wellGeo.translate(0, plateTopY, 0);
     subParts.push(geometryToManifold(wellGeo));
@@ -301,20 +305,18 @@ export function buildBaseGeometry(config: FidgetConfig): THREE.BufferGeometry {
 
   const cutSize = MX_CUTOUT_BASE_MM + Math.max(0, Math.min(0.4, config.switchTolerance));
   const cutHalf = cutSize / 2;
-  // Tighter chamber for 'pitch' shifts resonance higher; larger chamber for 'loud' & 'soft'
-  const pocketHalf = acoustic === 'pitch' ? 7.8 : MX_POCKET_MM / 2;
+  const pocketHalf = acoustic === 'pitch' ? 7.6 : MX_POCKET_MM / 2;
   const plateBottomY = plateTopY - MX_PLATE_THICKNESS_MM;
-  const chamferDrop = Math.max(1.0, pocketHalf - cutHalf);
+  const chamferDrop = Math.max(0.85, pocketHalf - cutHalf);
   const chamferBottomY = plateBottomY - chamferDrop;
 
-  // 'soft' uses a heavy 2.6mm sealed floor; 'loud' and 'pitch' use a 2.0mm floor
-  const cavityStartY = acoustic === 'soft' ? 2.6 : 2.0;
+  // Bare minimum printable solid floor: 1.4mm for soft, 1.0mm (5 layers @ 0.2mm) for loud/pitch
+  const cavityStartY = acoustic === 'soft' ? 1.4 : 1.0;
 
-  // Support-free right-side-up cavity: pocket -> 45-deg taper -> 14.1mm plate cutout
   const cutterGeo = buildLoftedRoundedSquare(
     [
-      { y: cavityStartY, halfSize: pocketHalf, radius: 0.5 },
-      { y: chamferBottomY, halfSize: pocketHalf, radius: 0.5 },
+      { y: cavityStartY, halfSize: pocketHalf, radius: 0.4 },
+      { y: chamferBottomY, halfSize: pocketHalf, radius: 0.4 },
       { y: plateBottomY, halfSize: cutHalf, radius: 0.2 },
       { y: plateTopY + 1.2, halfSize: cutHalf, radius: 0.2 },
     ],
@@ -328,7 +330,6 @@ export function buildBaseGeometry(config: FidgetConfig): THREE.BufferGeometry {
   }
   baseCutterMan.delete();
 
-  // 'loud': 45-deg vaulted sound tunnels connecting adjacent chambers + 6.0mm sound ports
   if (acoustic === 'loud') {
     for (let i = 0; i < slots.length; i++) {
       for (let j = i + 1; j < slots.length; j++) {
@@ -340,14 +341,13 @@ export function buildBaseGeometry(config: FidgetConfig): THREE.BufferGeometry {
         }
       }
     }
-    const loudPort = Manifold.cylinder(3.2, 3.0, 3.0, 28, false).rotate([-90, 0, 0]);
+    const loudPort = Manifold.cylinder(2.6, 2.8, 2.8, 28, false).rotate([-90, 0, 0]);
     for (const slot of slots) {
       subParts.push(loudPort.translate([slot.x, -0.6, slot.y]));
     }
     loudPort.delete();
   } else if (acoustic === 'pitch') {
-    // 'pitch': tight 3.5mm crisp acoustic port per isolated chamber
-    const pitchPort = Manifold.cylinder(3.2, 1.75, 1.75, 24, false).rotate([-90, 0, 0]);
+    const pitchPort = Manifold.cylinder(2.6, 1.65, 1.65, 24, false).rotate([-90, 0, 0]);
     for (const slot of slots) {
       subParts.push(pitchPort.translate([slot.x, -0.6, slot.y]));
     }

@@ -40,14 +40,14 @@ export const DEFAULT_CONFIG: FidgetConfig = {
   baseColor: '#1e222a',
   hasKeyring: true,
   keyringPosition: 'left',
-  keyringHoleDiameter: 4.5,
+  keyringHoleDiameter: 3.2,
   legendStyle: 'embossed',
   legendDepth: 0.7,
   switchTolerance: 0.1,
   stemTolerance: 'standard',
   acousticProfile: 'soft',
-  baseHeight: 13.0,
-  shroudHeight: 8.6,
+  baseHeight: 10.2,
+  shroudHeight: 7.8,
   keys: DEFAULT_KEYS.slice(0, 4),
 };
 

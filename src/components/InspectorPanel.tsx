@@ -279,7 +279,12 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                       onUpdateConfig((p) => ({
                         ...p,
                         acousticProfile: opt.id,
-                        baseHeight: opt.id === 'soft' && p.baseHeight < 12.8 ? 13.0 : p.baseHeight,
+                        baseHeight:
+                          opt.id === 'soft'
+                            ? Math.max(10.2, p.baseHeight <= 10.2 ? 10.2 : p.baseHeight)
+                            : Math.min(p.baseHeight, 10.2) === 10.2
+                            ? 9.8
+                            : p.baseHeight,
                       }));
                       playSwitchClickSound(true, opt.id);
                     }}
@@ -354,8 +359,8 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     </div>
                     <input
                       type="range"
-                      min={3.5}
-                      max={6.5}
+                      min={2.5}
+                      max={5.0}
                       step={0.5}
                       value={config.keyringHoleDiameter}
                       onChange={(e) =>
@@ -672,7 +677,11 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                           ...p,
                           acousticProfile: opt.id,
                           baseHeight:
-                            opt.id === 'soft' && p.baseHeight < 12.8 ? 13.0 : p.baseHeight,
+                            opt.id === 'soft'
+                              ? Math.max(10.2, p.baseHeight <= 10.2 ? 10.2 : p.baseHeight)
+                              : Math.min(p.baseHeight, 10.2) === 10.2
+                              ? 9.8
+                              : p.baseHeight,
                         }));
                         playSwitchClickSound(true, opt.id);
                       }}
@@ -699,7 +708,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 <input
                   type="range"
                   min={0.0}
-                  max={10.0}
+                  max={9.5}
                   step={0.2}
                   value={config.shroudHeight}
                   onChange={(e) =>
@@ -721,9 +730,9 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 </div>
                 <input
                   type="range"
-                  min={10.5}
-                  max={14.5}
-                  step={0.5}
+                  min={9.8}
+                  max={13.5}
+                  step={0.2}
                   value={config.baseHeight}
                   onChange={(e) =>
                     onUpdateConfig((p) => ({

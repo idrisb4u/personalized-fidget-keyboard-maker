@@ -49,7 +49,9 @@ describe('Geometry Engine — Manifold & Cherry MX Spec Verification', () => {
       expect(report.boundaryEdges, `Layout ${cfg.layout} boundary`).toBe(0);
       expect(report.nonManifoldEdges, `Layout ${cfg.layout} nonManifold`).toBe(0);
       expect(report.isManifold, `Layout ${cfg.layout} failed`).toBe(true);
-      expect(report.boundingBoxMm.y).toBeCloseTo(cfg.baseHeight + cfg.shroudHeight, 1);
+      const minPlateY = cfg.acousticProfile === 'soft' ? 10.2 : 9.8;
+      const expectedHeight = Math.max(minPlateY, cfg.baseHeight) + cfg.shroudHeight;
+      expect(report.boundingBoxMm.y).toBeCloseTo(expectedHeight, 1);
 
       const stl = geometryToSTLBuffer(geo, 'upright');
       expect(stl.byteLength).toBeGreaterThan(84);

@@ -2,16 +2,16 @@ import { KeySlotPosition, LayoutType } from '../types/fidget';
 
 /** Standard Cherry MX 1u key pitch in millimeters */
 export const MX_PITCH_MM = 19.05;
-/** Outer pad size around each switch center in mm (with 0.8mm bevel => 25.8mm outer wall, ~3.1mm bezel wall) */
-export const CELL_PAD_MM = 24.2;
-/** Inner recessed keywell opening per 1u key in mm (leaves 0.8mm clearance around 18mm keycap) */
-export const KEYWELL_PAD_MM = 19.6;
+/** Outer pad size around each switch center in mm (with 0.45mm bevel => 22.4mm outer wall, 1.6mm printable bezel wall) */
+export const CELL_PAD_MM = 21.5;
+/** Inner recessed keywell opening per 1u key in mm (leaves 0.6mm clearance around 18mm keycap) */
+export const KEYWELL_PAD_MM = 19.2;
 /** Standard Cherry MX switch plate cutout in mm */
 export const MX_CUTOUT_BASE_MM = 14.0;
 /** Standard Cherry MX plate thickness in mm for snap-in clips */
 export const MX_PLATE_THICKNESS_MM = 1.5;
 /** Clearance pocket under the 1.5mm plate for switch clip latches */
-export const MX_POCKET_MM = 16.4;
+export const MX_POCKET_MM = 15.8;
 
 export interface LayoutMeta {
   id: LayoutType;
