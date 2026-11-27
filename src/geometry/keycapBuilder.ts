@@ -112,18 +112,32 @@ export interface BuiltKeycap {
 }
 
 const KEYCAP_HEIGHT_MM = 8.8;
-const KEYCAP_ROOF_CEILING_MM = 6.9;
+
+function getAcousticKeycapDimensions(profile: FidgetConfig['acousticProfile']) {
+  switch (profile) {
+    case 'loud':
+      // Thinner crisp walls (1.25mm) & 1.4mm roof amplify switch volume & resonance
+      return { wall: 1.25, roofCeiling: 7.4 };
+    case 'pitch':
+      // Crisp 1.35mm walls & 1.5mm roof emphasize bright high-mid frequencies
+      return { wall: 1.35, roofCeiling: 7.3 };
+    case 'soft':
+    default:
+      // Heavy 1.75mm walls & 2.2mm roof absorb treble for a muted, soft thock
+      return { wall: 1.75, roofCeiling: 6.6 };
+  }
+}
 
 /**
  * Builds a guaranteed watertight 2-manifold Cherry MX compatible keycap
- * with thick 1.55mm walls / 1.9mm roof for deeper acoustic resonance,
- * internal cross (+) stem, and optional embossed/debossed letter or clipart.
+ * tuned for the chosen acoustic profile, with internal cross (+) stem and legend.
  */
 export function buildKeycapGeometry(
   key: KeyConfig,
-  config: Pick<FidgetConfig, 'legendStyle' | 'legendDepth' | 'stemTolerance'>
+  config: Pick<FidgetConfig, 'legendStyle' | 'legendDepth' | 'stemTolerance' | 'acousticProfile'>
 ): BuiltKeycap {
   const { Manifold } = getManifold();
+  const { wall, roofCeiling } = getAcousticKeycapDimensions(config.acousticProfile ?? 'soft');
 
   const shellMat = new THREE.MeshStandardMaterial({
     color: key.color,
@@ -145,17 +159,17 @@ export function buildKeycapGeometry(
   const outerMan = geometryToManifold(outerGeo);
   outerGeo.dispose();
 
-  // 2. Hollow underside cavity (leaves >= 1.55mm walls & 1.9mm roof for deeper thock)
+  // 2. Hollow underside cavity tuned by acoustic wall & roof thickness
   const cavityGeo = buildLoftedRoundedSquare([
-    { y: -0.5, halfSize: 7.45, radius: 1.4 },
-    { y: 6.0, halfSize: 5.65, radius: 1.0 },
-    { y: KEYCAP_ROOF_CEILING_MM, halfSize: 5.3, radius: 0.9 },
+    { y: -0.5, halfSize: 9.0 - wall, radius: 1.4 },
+    { y: roofCeiling - 0.9, halfSize: Math.max(4.8, 7.25 - wall), radius: 1.0 },
+    { y: roofCeiling, halfSize: Math.max(4.6, 6.8 - wall), radius: 0.9 },
   ]);
   const cavityMan = geometryToManifold(cavityGeo);
   cavityGeo.dispose();
 
   // 3. Cherry MX stem cylinder (5.5mm OD, flush at Y=0, embedded into ceiling)
-  const stemHeight = KEYCAP_ROOF_CEILING_MM + 0.7;
+  const stemHeight = roofCeiling + 0.7;
   // Manifold.cylinder extrudes along Z from 0..h, so rotate -90 deg around X to align with +Y
   const stemCyl = Manifold.cylinder(stemHeight, 2.75, 2.75, 32, false).rotate([-90, 0, 0]);
 

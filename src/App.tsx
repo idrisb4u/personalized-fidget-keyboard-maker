@@ -112,6 +112,7 @@ export const App: React.FC = () => {
         config.legendStyle,
         config.legendDepth.toFixed(2),
         config.stemTolerance,
+        config.acousticProfile,
       ].join('|');
       neededSignatures.add(sig);
 
@@ -142,6 +143,7 @@ export const App: React.FC = () => {
     config.legendStyle,
     config.legendDepth,
     config.stemTolerance,
+    config.acousticProfile,
   ]);
 
   const handleUpdateConfig = useCallback((updater: (prev: FidgetConfig) => FidgetConfig) => {

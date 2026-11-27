@@ -11,7 +11,7 @@ export type LegendStyle = 'embossed' | 'debossed';
 export type CaseStyle = 'rounded' | 'chamfered';
 export type KeyringPosition = 'left' | 'right' | 'top';
 export type StemTolerance = 'tight' | 'standard' | 'loose';
-export type AcousticProfile = 'thock-closed' | 'pop-vented' | 'open-bottom';
+export type AcousticProfile = 'loud' | 'pitch' | 'soft';
 export type ViewMode = 'assembled' | 'exploded' | 'print-bed';
 
 export interface KeyConfig {

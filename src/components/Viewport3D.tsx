@@ -58,6 +58,8 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
   testPressRef.current = testPressMode;
   const soundRef = useRef(soundEnabled);
   soundRef.current = soundEnabled;
+  const acousticRef = useRef(config.acousticProfile);
+  acousticRef.current = config.acousticProfile;
   const onSelectRef = useRef(onSelectKey);
   onSelectRef.current = onSelectKey;
 
@@ -206,10 +208,10 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
         onSelectRef.current(idx);
         if (testPressRef.current || e.shiftKey) {
           pressTargetRef.current[idx] = 4.0;
-          if (soundRef.current) playSwitchClickSound(true);
+          if (soundRef.current) playSwitchClickSound(true, acousticRef.current);
           setTimeout(() => {
             pressTargetRef.current[idx] = 0;
-            if (soundRef.current) playSwitchClickSound(false);
+            if (soundRef.current) playSwitchClickSound(false, acousticRef.current);
           }, 130);
         }
       }
@@ -230,7 +232,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
         const idx = selectedRef.current;
         if (idx >= 0 && idx < pressTargetRef.current.length) {
           pressTargetRef.current[idx] = 4.0;
-          if (soundRef.current) playSwitchClickSound(true);
+          if (soundRef.current) playSwitchClickSound(true, acousticRef.current);
         }
       }
     };
@@ -239,7 +241,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
         const idx = selectedRef.current;
         if (idx >= 0 && idx < pressTargetRef.current.length) {
           pressTargetRef.current[idx] = 0;
-          if (soundRef.current) playSwitchClickSound(false);
+          if (soundRef.current) playSwitchClickSound(false, acousticRef.current);
         }
       }
     };

@@ -9,7 +9,7 @@ A real-time WYSIWYG 3D CAD studio for designing and exporting 3D-printable **Che
 - **Keyring Loop**: Optional integrated keyring hole with configurable anchor side (`Left`, `Top`, `Right`) and hole diameter (`3.5mm–6.5mm`).
 - **Cherry MX Standard Compatibility & Hidden-Switch Case**:
   - Recessed outer bezel shroud (`8.6 mm` default above plate) conceals the mechanical switch housing & stem just like a real mechanical keyboard case
-  - Tunable **Acoustic Chamber** (`Deep Thock` 2.0 mm solid bottom soundboard, `Crisp Pop` with 4.5 mm tuned sound ports, or `Open Base`) and thickened keycap walls (`1.55 mm` walls / `1.9 mm` roof)
+  - Selectable **Sound Profile** (`Loud`: 6 mm ports + 45° vaulted resonance tunnels + crisp 1.25 mm caps; `High Pitch`: tight isolated cavities + 3.5 mm ports + 1.35 mm caps; `Soft`: 2.6 mm sealed floor + heavy 1.75 mm caps) with matching interactive click-test audio
   - `19.05 mm` standard 1u key pitch
   - `14.0 mm` (+ configurable print tolerance) switch cutouts in a `1.5 mm` snap-in plate
   - `16.4 mm` internal clip-clearance pockets with `45°` support-free chamfer (prints upright with zero supports)

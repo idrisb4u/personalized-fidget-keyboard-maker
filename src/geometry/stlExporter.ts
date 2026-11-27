@@ -59,20 +59,26 @@ export async function exportAllSTLsAsZip(
     zip.file(getKeycapFilename(idx, config), capBuffer);
   });
 
+  const acousticTip =
+    config.acousticProfile === 'loud'
+      ? '- Walls / Infill (Loud): 3 walls, 15-20% infill (lighter shell projects louder resonance)'
+      : config.acousticProfile === 'pitch'
+      ? '- Walls / Infill (High Pitch): 3-4 walls, 30% Grid infill (stiffer shell boosts crisp high tone)'
+      : '- Walls / Infill (Soft): 4-5 walls, 45-60% Gyroid infill (dense mass dampens treble for soft thock)';
+
   const printGuide = [
     'KeyForge 3D — Fidget Keyboard Print Guide',
     '==========================================',
     `Layout: ${config.layout} (${config.keyCount} keys)`,
     `Recessed Bezel Shroud: ${config.shroudHeight.toFixed(1)}mm (hides mechanical switch housing)`,
-    `Acoustic Chamber: ${config.acousticProfile}`,
+    `Sound Profile: ${config.acousticProfile}`,
     `Keyring Hole: ${config.hasKeyring ? `Yes (${config.keyringHoleDiameter}mm, ${config.keyringPosition})` : 'No'}`,
     `Switch Cutout: ${(14.0 + config.switchTolerance).toFixed(2)}mm x ${(14.0 + config.switchTolerance).toFixed(2)}mm (Cherry MX / Gateron / Kailh compatible)`,
     `Stem Fit Tolerance: ${config.stemTolerance}`,
     '',
-    'Recommended Slicer Settings for Best Sound & Fit (PLA / PETG):',
+    'Recommended Slicer Settings (PLA / PETG):',
     '- Layer Height: 0.16mm or 0.20mm (0.16mm recommended for crisp legends)',
-    '- Walls / Perimeters: 4 walls (reduces hollow plastic rattle & deepens sound)',
-    '- Infill: 35-50% Gyroid (adds acoustic mass for cleaner, deeper thock)',
+    acousticTip,
     '- Supports: NONE! Both base (upright with 45-deg internal switch chamfers) and keycaps print support-free.',
     '- Multi-color tip: Add a filament color change at the top legend layers for embossed caps.',
   ].join('\n');

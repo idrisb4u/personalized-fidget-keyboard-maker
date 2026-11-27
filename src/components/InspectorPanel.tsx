@@ -11,6 +11,7 @@ import {
   Ban,
   Check,
   Copy,
+  Volume2,
 } from 'lucide-react';
 import {
   AcousticProfile,
@@ -27,6 +28,7 @@ import { CLIPART_LIBRARY } from '../data/cliparts';
 import { BASE_PALETTE, KEYCAP_PALETTE } from '../data/presets';
 import { LAYOUT_OPTIONS } from '../geometry/layout';
 import { getKeycapFilename } from '../geometry/stlExporter';
+import { playSwitchClickSound } from '../utils/clickSound';
 import { ClipartSvgPreview, LayoutDiagramIcon } from './LayoutIcon';
 
 export type InspectorTab = 'layout' | 'keys' | 'export';
@@ -238,6 +240,59 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     className="h-4 w-4 cursor-pointer border-0 bg-transparent p-0"
                   />
                 </label>
+              </div>
+            </section>
+
+            {/* Sound Profile (CAD Chamber + Keycap Walls + Audio Preview) */}
+            <section className="space-y-2.5 rounded-xl border border-slate-800/80 bg-slate-900/50 p-3.5">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Volume2 className="h-4 w-4 text-indigo-400" />
+                  <div>
+                    <div className="text-xs font-semibold text-slate-200">Sound Profile</div>
+                    <div className="text-[11px] text-slate-400">
+                      Tunes chamber, ports &amp; cap thickness
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => playSwitchClickSound(true, config.acousticProfile)}
+                  className="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-medium text-indigo-300 transition hover:border-indigo-500 hover:text-white"
+                >
+                  Test Sound
+                </button>
+              </div>
+
+              <div className="grid grid-cols-3 gap-1.5">
+                {(
+                  [
+                    { id: 'loud', label: 'Loud', sub: '6mm port + tunnel' },
+                    { id: 'pitch', label: 'High Pitch', sub: 'Tight + crisp' },
+                    { id: 'soft', label: 'Soft', sub: 'Sealed + thick' },
+                  ] as Array<{ id: AcousticProfile; label: string; sub: string }>
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      onUpdateConfig((p) => ({
+                        ...p,
+                        acousticProfile: opt.id,
+                        baseHeight: opt.id === 'soft' && p.baseHeight < 12.8 ? 13.0 : p.baseHeight,
+                      }));
+                      playSwitchClickSound(true, opt.id);
+                    }}
+                    className={`rounded-lg border px-2 py-2 text-center transition ${
+                      config.acousticProfile === opt.id
+                        ? 'border-indigo-500 bg-indigo-500/20 text-white'
+                        : 'border-slate-800 bg-slate-900 text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    <div className="text-xs font-semibold">{opt.label}</div>
+                    <div className="text-[10px] opacity-75">{opt.sub}</div>
+                  </button>
+                ))}
               </div>
             </section>
 
@@ -599,27 +654,28 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
 
               <div>
                 <div className="mb-1.5 text-[11px] text-slate-400">
-                  Acoustic Chamber (Sound Tuning)
+                  Sound Profile (CAD Chamber &amp; Cap Walls)
                 </div>
                 <div className="grid grid-cols-3 gap-1.5">
                   {(
                     [
-                      { id: 'thock-closed', label: 'Deep Thock', sub: '2mm floor' },
-                      { id: 'pop-vented', label: 'Crisp Pop', sub: 'Sound port' },
-                      { id: 'open-bottom', label: 'Open Base', sub: 'No floor' },
+                      { id: 'loud', label: 'Loud', sub: '6mm port + tunnel' },
+                      { id: 'pitch', label: 'High Pitch', sub: 'Tight + crisp' },
+                      { id: 'soft', label: 'Soft', sub: 'Sealed + thick' },
                     ] as Array<{ id: AcousticProfile; label: string; sub: string }>
                   ).map((opt) => (
                     <button
                       key={opt.id}
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
                         onUpdateConfig((p) => ({
                           ...p,
                           acousticProfile: opt.id,
                           baseHeight:
-                            opt.id !== 'open-bottom' && p.baseHeight < 12.2 ? 12.5 : p.baseHeight,
-                        }))
-                      }
+                            opt.id === 'soft' && p.baseHeight < 12.8 ? 13.0 : p.baseHeight,
+                        }));
+                        playSwitchClickSound(true, opt.id);
+                      }}
                       className={`rounded-lg border px-2 py-1.5 text-center transition ${
                         config.acousticProfile === opt.id
                           ? 'border-indigo-500 bg-indigo-500/20 text-white'

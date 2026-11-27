@@ -32,13 +32,13 @@ describe('Geometry Engine — Manifold & Cherry MX Spec Verification', () => {
 
   it('builds watertight manifold base geometries across layouts and keyring options', () => {
     const cases: Array<Partial<FidgetConfig>> = [
-      { keyCount: 1, layout: 'straight', hasKeyring: true, keyringPosition: 'top', caseStyle: 'rounded', acousticProfile: 'thock-closed' },
-      { keyCount: 4, layout: 'straight', hasKeyring: true, keyringPosition: 'left', caseStyle: 'rounded', acousticProfile: 'pop-vented' },
-      { keyCount: 3, layout: 'right-angle', hasKeyring: true, keyringPosition: 'right', caseStyle: 'chamfered', acousticProfile: 'thock-closed' },
-      { keyCount: 4, layout: 'grid', hasKeyring: false, caseStyle: 'rounded', acousticProfile: 'open-bottom' },
-      { keyCount: 4, layout: 't-shape', hasKeyring: false, caseStyle: 'chamfered', acousticProfile: 'thock-closed' },
-      { keyCount: 5, layout: 'staggered', hasKeyring: true, keyringPosition: 'left', caseStyle: 'rounded', acousticProfile: 'pop-vented' },
-      { keyCount: 4, layout: 'vertical', hasKeyring: true, keyringPosition: 'top', caseStyle: 'rounded', acousticProfile: 'thock-closed' },
+      { keyCount: 1, layout: 'straight', hasKeyring: true, keyringPosition: 'top', caseStyle: 'rounded', acousticProfile: 'soft' },
+      { keyCount: 4, layout: 'straight', hasKeyring: true, keyringPosition: 'left', caseStyle: 'rounded', acousticProfile: 'loud' },
+      { keyCount: 3, layout: 'right-angle', hasKeyring: true, keyringPosition: 'right', caseStyle: 'chamfered', acousticProfile: 'pitch' },
+      { keyCount: 4, layout: 'grid', hasKeyring: false, caseStyle: 'rounded', acousticProfile: 'loud' },
+      { keyCount: 4, layout: 't-shape', hasKeyring: false, caseStyle: 'chamfered', acousticProfile: 'soft' },
+      { keyCount: 5, layout: 'staggered', hasKeyring: true, keyringPosition: 'left', caseStyle: 'rounded', acousticProfile: 'pitch' },
+      { keyCount: 4, layout: 'vertical', hasKeyring: true, keyringPosition: 'top', caseStyle: 'rounded', acousticProfile: 'loud' },
     ];
 
     for (const override of cases) {
@@ -57,17 +57,17 @@ describe('Geometry Engine — Manifold & Cherry MX Spec Verification', () => {
     }
   });
 
-  it('builds watertight manifold keycaps for letters, blank, embossed & debossed', () => {
+  it('builds watertight manifold keycaps for letters, blank, embossed & debossed across sound profiles', () => {
     const samples = [
-      { legendKind: 'letter' as const, letter: 'A', style: 'embossed' as const },
-      { legendKind: 'letter' as const, letter: 'ESC', style: 'debossed' as const },
-      { legendKind: 'blank' as const, letter: '', style: 'embossed' as const },
+      { legendKind: 'letter' as const, letter: 'A', style: 'embossed' as const, acoustic: 'loud' as const },
+      { legendKind: 'letter' as const, letter: 'ESC', style: 'debossed' as const, acoustic: 'pitch' as const },
+      { legendKind: 'blank' as const, letter: '', style: 'embossed' as const, acoustic: 'soft' as const },
     ];
 
     for (const s of samples) {
       const built = buildKeycapGeometry(
         { id: 'test', legendKind: s.legendKind, letter: s.letter, clipartId: 'heart', color: '#e05a47' },
-        { legendStyle: s.style, legendDepth: 0.7, stemTolerance: 'standard' }
+        { legendStyle: s.style, legendDepth: 0.7, stemTolerance: 'standard', acousticProfile: s.acoustic }
       );
       const report = validateManifold(built.geometry);
       expect(report.boundaryEdges).toBe(0);
@@ -86,7 +86,7 @@ describe('Geometry Engine — Manifold & Cherry MX Spec Verification', () => {
     for (const clip of CLIPART_LIBRARY) {
       const built = buildKeycapGeometry(
         { id: clip.id, legendKind: 'clipart', letter: 'A', clipartId: clip.id, color: '#3b6fe0' },
-        { legendStyle: 'embossed', legendDepth: 0.7, stemTolerance: 'standard' }
+        { legendStyle: 'embossed', legendDepth: 0.7, stemTolerance: 'standard', acousticProfile: 'soft' }
       );
       const report = validateManifold(built.geometry);
       expect(report.isManifold, `Clipart ${clip.id} failed manifold check (boundary=${report.boundaryEdges}, nonManifold=${report.nonManifoldEdges})`).toBe(true);

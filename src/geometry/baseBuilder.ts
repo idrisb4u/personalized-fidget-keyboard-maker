@@ -215,16 +215,50 @@ function buildKeyringLugGeometry(
   return geo;
 }
 
+function buildVaultedAcousticTunnel(
+  a: KeySlotPosition,
+  b: KeySlotPosition,
+  floorY: number
+): THREE.BufferGeometry {
+  const dx = b.x - a.x;
+  const dz = b.y - a.y;
+  const dist = Math.hypot(dx, dz);
+
+  // Start 0.3mm above floorY and shorten span slightly so ends sit cleanly inside adjacent pockets
+  // without coplanar face collisions on grid corners
+  const y0 = floorY + 0.3;
+  const span = Math.max(4, dist - 2.0);
+  const shape = new THREE.Shape();
+  shape.moveTo(-4.6, y0);
+  shape.lineTo(4.6, y0);
+  shape.lineTo(4.6, y0 + 2.8);
+  shape.lineTo(0.6, y0 + 6.8);
+  shape.lineTo(-0.6, y0 + 6.8);
+  shape.lineTo(-4.6, y0 + 2.8);
+  shape.closePath();
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: span,
+    bevelEnabled: false,
+  });
+  geo.translate(0, 0, -span / 2);
+
+  const angle = Math.atan2(dx, dz);
+  geo.rotateY(angle);
+  geo.translate((a.x + b.x) / 2, 0, (a.y + b.y) / 2);
+  return geo;
+}
+
 /**
  * Builds the complete, guaranteed watertight 2-manifold Cherry MX fidget keyboard base
- * with a raised recessed bezel shroud that conceals the mechanical switch housing & stem.
- * Prints right-side up cleanly with zero supports via 45-deg internal plate chamfers.
+ * with a raised recessed bezel shroud and acoustic chamber tuned for Loud / Pitch / Soft.
+ * Prints right-side up cleanly with zero supports via 45-deg internal chamfers.
  */
 export function buildBaseGeometry(config: FidgetConfig): THREE.BufferGeometry {
   const { Manifold } = getManifold();
   const slots = computeKeySlots(config.keyCount, config.layout);
-  const acoustic = config.acousticProfile ?? 'thock-closed';
-  const minPlateY = acoustic === 'open-bottom' ? 10.5 : 12.2;
+  const acoustic = config.acousticProfile ?? 'soft';
+  const minPlateY = acoustic === 'soft' ? 12.8 : 12.2;
   const plateTopY = Math.max(minPlateY, Math.min(15.5, config.baseHeight));
   const shroudHeight = Math.max(0.0, Math.min(10.5, config.shroudHeight ?? 8.6));
   const totalHeight = plateTopY + shroudHeight;
@@ -254,7 +288,7 @@ export function buildBaseGeometry(config: FidgetConfig): THREE.BufferGeometry {
   const bodyMan = addParts.length === 1 ? addParts[0] : Manifold.union(addParts);
   if (addParts.length > 1) addParts.forEach((p) => p.delete());
 
-  // 3. Subtract: recessed keywell + switch cutouts + acoustic chamber/vents + optional keyring hole
+  // 3. Subtract: recessed keywell + switch cutouts + acoustic chamber/ports + optional keyring hole
   const subParts: ReturnType<typeof geometryToManifold>[] = [];
 
   if (shroudHeight > 0.1) {
@@ -267,15 +301,16 @@ export function buildBaseGeometry(config: FidgetConfig): THREE.BufferGeometry {
 
   const cutSize = MX_CUTOUT_BASE_MM + Math.max(0, Math.min(0.4, config.switchTolerance));
   const cutHalf = cutSize / 2;
-  const pocketHalf = MX_POCKET_MM / 2;
+  // Tighter chamber for 'pitch' shifts resonance higher; larger chamber for 'loud' & 'soft'
+  const pocketHalf = acoustic === 'pitch' ? 7.8 : MX_POCKET_MM / 2;
   const plateBottomY = plateTopY - MX_PLATE_THICKNESS_MM;
   const chamferDrop = Math.max(1.0, pocketHalf - cutHalf);
   const chamferBottomY = plateBottomY - chamferDrop;
 
-  // Enclosed floor leaves a 2.0mm solid soundboard at Y=0..2.0 (with 9mm+ clear cavity for 8.3mm switch pins)
-  const cavityStartY = acoustic === 'open-bottom' ? -0.6 : 2.0;
+  // 'soft' uses a heavy 2.6mm sealed floor; 'loud' and 'pitch' use a 2.0mm floor
+  const cavityStartY = acoustic === 'soft' ? 2.6 : 2.0;
 
-  // Support-free right-side-up cavity: 16.4mm pocket -> 45-deg taper -> 14.1mm plate cutout
+  // Support-free right-side-up cavity: pocket -> 45-deg taper -> 14.1mm plate cutout
   const cutterGeo = buildLoftedRoundedSquare(
     [
       { y: cavityStartY, halfSize: pocketHalf, radius: 0.5 },
@@ -293,13 +328,30 @@ export function buildBaseGeometry(config: FidgetConfig): THREE.BufferGeometry {
   }
   baseCutterMan.delete();
 
-  // Tuned 4.5mm acoustic bass-reflex sound port under each switch for crisp, louder click projection
-  if (acoustic === 'pop-vented') {
-    const portCyl = Manifold.cylinder(3.2, 2.25, 2.25, 24, false).rotate([-90, 0, 0]);
-    for (const slot of slots) {
-      subParts.push(portCyl.translate([slot.x, -0.6, slot.y]));
+  // 'loud': 45-deg vaulted sound tunnels connecting adjacent chambers + 6.0mm sound ports
+  if (acoustic === 'loud') {
+    for (let i = 0; i < slots.length; i++) {
+      for (let j = i + 1; j < slots.length; j++) {
+        const dist = Math.hypot(slots[j].x - slots[i].x, slots[j].y - slots[i].y);
+        if (dist > 0.1 && dist <= 24.5) {
+          const tunnelGeo = buildVaultedAcousticTunnel(slots[i], slots[j], cavityStartY);
+          subParts.push(geometryToManifold(tunnelGeo));
+          tunnelGeo.dispose();
+        }
+      }
     }
-    portCyl.delete();
+    const loudPort = Manifold.cylinder(3.2, 3.0, 3.0, 28, false).rotate([-90, 0, 0]);
+    for (const slot of slots) {
+      subParts.push(loudPort.translate([slot.x, -0.6, slot.y]));
+    }
+    loudPort.delete();
+  } else if (acoustic === 'pitch') {
+    // 'pitch': tight 3.5mm crisp acoustic port per isolated chamber
+    const pitchPort = Manifold.cylinder(3.2, 1.75, 1.75, 24, false).rotate([-90, 0, 0]);
+    for (const slot of slots) {
+      subParts.push(pitchPort.translate([slot.x, -0.6, slot.y]));
+    }
+    pitchPort.delete();
   }
 
   if (holeCoords) {
