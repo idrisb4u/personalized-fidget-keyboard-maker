@@ -598,19 +598,45 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
 
               <div>
                 <div className="mb-1 flex justify-between text-[11px]">
-                  <span className="text-slate-400">Base Height (protects switch pins)</span>
+                  <span className="text-slate-400">Bezel Shroud (hides switch)</span>
+                  <span className="font-mono-tech text-indigo-300">
+                    {config.shroudHeight.toFixed(1)} mm
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={0.0}
+                  max={10.0}
+                  step={0.2}
+                  value={config.shroudHeight}
+                  onChange={(e) =>
+                    onUpdateConfig((p) => ({
+                      ...p,
+                      shroudHeight: parseFloat(e.target.value),
+                    }))
+                  }
+                  className="w-full accent-indigo-500"
+                />
+              </div>
+
+              <div>
+                <div className="mb-1 flex justify-between text-[11px]">
+                  <span className="text-slate-400">Lower Switch Cavity Height</span>
                   <span className="font-mono-tech text-slate-200">
                     {config.baseHeight.toFixed(1)} mm
                   </span>
                 </div>
                 <input
                   type="range"
-                  min={11.5}
-                  max={15.0}
+                  min={10.5}
+                  max={14.5}
                   step={0.5}
                   value={config.baseHeight}
                   onChange={(e) =>
-                    onUpdateConfig((p) => ({ ...p, baseHeight: parseFloat(e.target.value) }))
+                    onUpdateConfig((p) => ({
+                      ...p,
+                      baseHeight: parseFloat(e.target.value),
+                    }))
                   }
                   className="w-full accent-indigo-500"
                 />
@@ -644,7 +670,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                       fidget-base-{config.layout}-{config.keyCount}keys.stl
                     </div>
                     <div className="text-[11px] text-slate-400">
-                      Face-down oriented • 1.5mm snap plate • Support-free
+                      Right-side up • Hidden-switch bezel • Support-free
                     </div>
                   </div>
                   <Download className="h-4 w-4 shrink-0 text-indigo-400" />

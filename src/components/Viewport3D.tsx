@@ -278,13 +278,13 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
         }
       }
 
-      // Position selection ring around selected keycap
+      // Position selection ring around selected keycap at top of bezel/skirt
       const selMesh = keycapMeshesRef.current[selectedRef.current];
       if (selMesh && selectionRingRef.current) {
         selectionRingRef.current.visible = true;
         selectionRingRef.current.position.set(
           selMesh.position.x,
-          Math.max(0.15, selMesh.position.y + 0.15),
+          Math.max(0.15, selMesh.position.y + 1.2),
           selMesh.position.z
         );
       } else if (selectionRingRef.current) {
@@ -338,8 +338,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
     baseMesh.receiveShadow = true;
 
     if (viewMode === 'print-bed') {
-      // Flip base face-down onto print bed (minY = 0) and offset behind the keycap row
-      baseMesh.rotation.x = Math.PI;
+      // Base prints cleanly right-side up (Y=0 flat on build plate via 45-deg internal chamfers)
       baseMesh.updateMatrixWorld();
       const box = new THREE.Box3().setFromObject(baseMesh);
       const size = new THREE.Vector3();
@@ -370,9 +369,9 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
       group.add(baseMesh);
 
       const plateTopY = config.baseHeight;
-      const switchLift = viewMode === 'exploded' ? 16 : 0;
+      const switchLift = viewMode === 'exploded' ? 22 : 0;
       const keycapRestY =
-        viewMode === 'exploded' ? plateTopY + 38 : plateTopY + 7.6;
+        viewMode === 'exploded' ? plateTopY + 46 : plateTopY + 7.6;
 
       slots.forEach((slot, i) => {
         if (showSwitches) {

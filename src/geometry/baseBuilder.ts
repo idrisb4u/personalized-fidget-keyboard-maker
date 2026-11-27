@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { CaseStyle, FidgetConfig, KeySlotPosition } from '../types/fidget';
 import {
   CELL_PAD_MM,
+  KEYWELL_PAD_MM,
   MX_CUTOUT_BASE_MM,
   MX_PLATE_THICKNESS_MM,
   MX_POCKET_MM,
@@ -10,23 +11,26 @@ import {
 import { buildLoftedRoundedSquare } from './keycapBuilder';
 import { geometryToManifold, getManifold, manifoldToGeometry } from './manifoldEngine';
 
-function createPadPolygon(size: number, style: CaseStyle): Array<[number, number]> {
+function createPadPolygon(
+  size: number,
+  cornerRadius: number,
+  style: CaseStyle
+): Array<[number, number]> {
   const half = size / 2;
+  const c = Math.min(cornerRadius, half - 0.1);
   const shape = new THREE.Shape();
 
   if (style === 'rounded') {
-    const r = 3.5;
-    shape.moveTo(-half + r, -half);
-    shape.lineTo(half - r, -half);
-    shape.quadraticCurveTo(half, -half, half, -half + r);
-    shape.lineTo(half, half - r);
-    shape.quadraticCurveTo(half, half, half - r, half);
-    shape.lineTo(-half + r, half);
-    shape.quadraticCurveTo(-half, half, -half, half - r);
-    shape.lineTo(-half, -half + r);
-    shape.quadraticCurveTo(-half, -half, -half + r, -half);
+    shape.moveTo(-half + c, -half);
+    shape.lineTo(half - c, -half);
+    shape.quadraticCurveTo(half, -half, half, -half + c);
+    shape.lineTo(half, half - c);
+    shape.quadraticCurveTo(half, half, half - c, half);
+    shape.lineTo(-half + c, half);
+    shape.quadraticCurveTo(-half, half, -half, half - c);
+    shape.lineTo(-half, -half + c);
+    shape.quadraticCurveTo(-half, -half, -half + c, -half);
   } else {
-    const c = 3.5;
     shape.moveTo(-half + c, -half);
     shape.lineTo(half - c, -half);
     shape.lineTo(half, -half + c);
@@ -62,12 +66,81 @@ function createBridgePolygon(
   ];
 }
 
+function unionSlotFootprint(
+  slots: KeySlotPosition[],
+  padSize: number,
+  cornerRadius: number,
+  style: CaseStyle
+): Array<Array<[number, number]>> {
+  const { CrossSection } = getManifold();
+  const csParts: ReturnType<typeof CrossSection.ofPolygons>[] = [];
+  const basePoly = createPadPolygon(padSize, cornerRadius, style);
+  const baseCS = CrossSection.ofPolygons([basePoly], 'Positive');
+
+  for (const slot of slots) {
+    csParts.push(baseCS.translate([slot.x, slot.y]));
+  }
+  baseCS.delete();
+
+  for (let i = 0; i < slots.length; i++) {
+    for (let j = i + 1; j < slots.length; j++) {
+      const dist = Math.hypot(slots[j].x - slots[i].x, slots[j].y - slots[i].y);
+      if (dist > 0.1 && dist <= 24.5) {
+        const bridgePoly = createBridgePolygon(slots[i], slots[j], padSize);
+        csParts.push(CrossSection.ofPolygons([bridgePoly], 'Positive'));
+      }
+    }
+  }
+
+  const unified = csParts.length === 1 ? csParts[0] : CrossSection.union(csParts);
+  if (csParts.length > 1) csParts.forEach((c) => c.delete());
+
+  const polys = unified.toPolygons();
+  unified.delete();
+  return polys;
+}
+
+function extrudePolygonsToY(
+  polys: Array<Array<[number, number]>>,
+  height: number,
+  bevel: number
+): THREE.BufferGeometry {
+  const shapes: THREE.Shape[] = [];
+  for (const poly of polys) {
+    if (poly.length < 3) continue;
+    const s = new THREE.Shape();
+    s.moveTo(poly[0][0], poly[0][1]);
+    for (let k = 1; k < poly.length; k++) {
+      s.lineTo(poly[k][0], poly[k][1]);
+    }
+    s.closePath();
+    shapes.push(s);
+  }
+
+  const innerHeight = Math.max(1.5, height - bevel * 2);
+  const geo = new THREE.ExtrudeGeometry(shapes, {
+    depth: innerHeight,
+    bevelEnabled: bevel > 0,
+    bevelThickness: bevel,
+    bevelSize: bevel,
+    bevelSegments: bevel > 0 ? 1 : 0,
+  });
+
+  // Rotate +90 deg around X so 2D (x, y) maps to 3D (x, Y_up, z)
+  geo.rotateX(Math.PI / 2);
+  geo.computeBoundingBox();
+  if (geo.boundingBox) {
+    geo.translate(0, -geo.boundingBox.min.y, 0);
+  }
+  return geo;
+}
+
 function computeKeyringAnchor(
   slots: KeySlotPosition[],
   position: FidgetConfig['keyringPosition']
 ): { holeX: number; holeZ: number; dirX: number; dirZ: number } {
-  const padHalf = CELL_PAD_MM / 2;
-  const holeOffsetFromEdge = 5.8;
+  const padHalf = CELL_PAD_MM / 2 + 0.8; // include outer 0.8mm bezel chamfer
+  const holeOffsetFromEdge = 5.5;
 
   if (position === 'right') {
     const maxX = Math.max(...slots.map((s) => s.x));
@@ -104,131 +177,106 @@ function computeKeyringAnchor(
   };
 }
 
-function createKeyringLugPolygon(
+function buildKeyringLugGeometry(
   holeRadius: number,
-  holeX: number,
-  holeZ: number,
+  lugHeight: number,
   dirX: number,
   dirZ: number
-): Array<[number, number]> {
-  const outerRadius = Math.max(6.2, holeRadius + 3.8);
+): THREE.BufferGeometry {
+  const outerRadius = Math.max(6.0, holeRadius + 3.6);
+  const bevel = 0.6;
   const shape = new THREE.Shape();
-  const backX = -9.0;
+
+  const backX = -10.0;
   shape.moveTo(backX, -outerRadius);
   shape.lineTo(0, -outerRadius);
   shape.absarc(0, 0, outerRadius, -Math.PI / 2, Math.PI / 2, false);
   shape.lineTo(backX, outerRadius);
   shape.closePath();
 
-  const angle = Math.atan2(dirZ, dirX);
-  const cosA = Math.cos(angle);
-  const sinA = Math.sin(angle);
-
-  return shape.getPoints(16).map((p) => [
-    holeX + p.x * cosA - p.y * sinA,
-    holeZ + p.x * sinA + p.y * cosA,
-  ]);
-}
-
-/**
- * Builds the complete, guaranteed watertight 2-manifold Cherry MX fidget keyboard base.
- */
-export function buildBaseGeometry(config: FidgetConfig): THREE.BufferGeometry {
-  const { Manifold, CrossSection } = getManifold();
-  const slots = computeKeySlots(config.keyCount, config.layout);
-  const height = Math.max(11.0, Math.min(16.0, config.baseHeight));
-
-  // 1. Build unified 2D footprint in (X, Z) plane using Clipper2 CrossSection
-  const csParts: ReturnType<typeof CrossSection.ofPolygons>[] = [];
-  const basePadPoly = createPadPolygon(CELL_PAD_MM, config.caseStyle);
-  const basePadCS = CrossSection.ofPolygons([basePadPoly], 'Positive');
-
-  for (const slot of slots) {
-    csParts.push(basePadCS.translate([slot.x, slot.y]));
-  }
-  basePadCS.delete();
-
-  for (let i = 0; i < slots.length; i++) {
-    for (let j = i + 1; j < slots.length; j++) {
-      const dist = Math.hypot(slots[j].x - slots[i].x, slots[j].y - slots[i].y);
-      if (dist > 0.1 && dist <= 24.5) {
-        const bridgePoly = createBridgePolygon(slots[i], slots[j], CELL_PAD_MM);
-        csParts.push(CrossSection.ofPolygons([bridgePoly], 'Positive'));
-      }
-    }
-  }
-
-  let holeCoords: { x: number; z: number } | null = null;
-  const holeRadius = Math.max(1.5, Math.min(4.0, config.keyringHoleDiameter / 2));
-
-  if (config.hasKeyring) {
-    const anchor = computeKeyringAnchor(slots, config.keyringPosition);
-    const lugPoly = createKeyringLugPolygon(
-      holeRadius,
-      anchor.holeX,
-      anchor.holeZ,
-      anchor.dirX,
-      anchor.dirZ
-    );
-    csParts.push(CrossSection.ofPolygons([lugPoly], 'Positive'));
-    holeCoords = { x: anchor.holeX, z: anchor.holeZ };
-  }
-
-  const footprintCS = CrossSection.union(csParts);
-  csParts.forEach((c) => c.delete());
-
-  // 2. Extrude cleanly from unified 2D footprint (note: 2D (x, y) maps to 3D (x, Y_up, z) after +90 deg X rotation)
-  // Using Three.js ExtrudeGeometry on the unified Clipper2 polygon(s) gives crisp 0.6mm 45-deg top/bottom chamfers!
-  const unifiedPolys = footprintCS.toPolygons();
-  footprintCS.delete();
-
-  const shapes: THREE.Shape[] = [];
-  for (const poly of unifiedPolys) {
-    if (poly.length < 3) continue;
-    const s = new THREE.Shape();
-    s.moveTo(poly[0][0], poly[0][1]);
-    for (let k = 1; k < poly.length; k++) {
-      s.lineTo(poly[k][0], poly[k][1]);
-    }
-    s.closePath();
-    shapes.push(s);
-  }
-
-  const bevel = 0.6;
-  const innerHeight = Math.max(2, height - bevel * 2);
-  const bodyGeo = new THREE.ExtrudeGeometry(shapes, {
+  const innerHeight = Math.max(2, lugHeight - bevel * 2);
+  const geo = new THREE.ExtrudeGeometry(shape, {
     depth: innerHeight,
     bevelEnabled: true,
     bevelThickness: bevel,
     bevelSize: bevel,
     bevelSegments: 1,
+    curveSegments: 16,
   });
-  // Rotate +90 deg around X: (x, y_2d, z_extrude) -> (x, -z_extrude, y_2d)
-  // Then translate Y so minY === 0
-  bodyGeo.rotateX(Math.PI / 2);
-  bodyGeo.computeBoundingBox();
-  if (bodyGeo.boundingBox) {
-    bodyGeo.translate(0, -bodyGeo.boundingBox.min.y, 0);
+
+  geo.rotateX(-Math.PI / 2);
+  geo.computeBoundingBox();
+  if (geo.boundingBox) {
+    geo.translate(0, -geo.boundingBox.min.y, 0);
   }
 
-  const bodyMan = geometryToManifold(bodyGeo);
-  bodyGeo.dispose();
+  const angle = Math.atan2(dirZ, dirX);
+  geo.rotateY(-angle);
+  return geo;
+}
 
-  // 3. Subtract switch cavities + optional keyring hole
+/**
+ * Builds the complete, guaranteed watertight 2-manifold Cherry MX fidget keyboard base
+ * with a raised recessed bezel shroud that conceals the mechanical switch housing & stem.
+ * Prints right-side up cleanly with zero supports via 45-deg internal plate chamfers.
+ */
+export function buildBaseGeometry(config: FidgetConfig): THREE.BufferGeometry {
+  const { Manifold } = getManifold();
+  const slots = computeKeySlots(config.keyCount, config.layout);
+  const plateTopY = Math.max(10.5, Math.min(15.0, config.baseHeight));
+  const shroudHeight = Math.max(0.0, Math.min(10.5, config.shroudHeight ?? 8.6));
+  const totalHeight = plateTopY + shroudHeight;
+
+  // 1. Unified outer case body (0 .. totalHeight) with 0.8mm 45-deg top & bottom chamfer
+  const outerPolys = unionSlotFootprint(slots, CELL_PAD_MM, 3.2, config.caseStyle);
+  const outerGeo = extrudePolygonsToY(outerPolys, totalHeight, 0.8);
+  const outerMan = geometryToManifold(outerGeo);
+  outerGeo.dispose();
+
+  const addParts: ReturnType<typeof geometryToManifold>[] = [outerMan];
+
+  // 2. Optional Keyring Lug (flush with bottom print bed, sleek profile height)
+  let holeCoords: { x: number; z: number } | null = null;
+  const holeRadius = Math.max(1.5, Math.min(4.0, config.keyringHoleDiameter / 2));
+
+  if (config.hasKeyring) {
+    const anchor = computeKeyringAnchor(slots, config.keyringPosition);
+    const lugHeight = Math.min(totalHeight, Math.max(10.0, plateTopY - 0.5));
+    const lugGeo = buildKeyringLugGeometry(holeRadius, lugHeight, anchor.dirX, anchor.dirZ);
+    lugGeo.translate(anchor.holeX, 0, anchor.holeZ);
+    addParts.push(geometryToManifold(lugGeo));
+    lugGeo.dispose();
+    holeCoords = { x: anchor.holeX, z: anchor.holeZ };
+  }
+
+  const bodyMan = addParts.length === 1 ? addParts[0] : Manifold.union(addParts);
+  if (addParts.length > 1) addParts.forEach((p) => p.delete());
+
+  // 3. Subtract: recessed keywell + switch cutouts + optional keyring hole
   const subParts: ReturnType<typeof geometryToManifold>[] = [];
+
+  if (shroudHeight > 0.1) {
+    const wellPolys = unionSlotFootprint(slots, KEYWELL_PAD_MM, 1.6, config.caseStyle);
+    const wellGeo = extrudePolygonsToY(wellPolys, shroudHeight + 1.2, 0);
+    wellGeo.translate(0, plateTopY, 0);
+    subParts.push(geometryToManifold(wellGeo));
+    wellGeo.dispose();
+  }
+
   const cutSize = MX_CUTOUT_BASE_MM + Math.max(0, Math.min(0.4, config.switchTolerance));
   const cutHalf = cutSize / 2;
   const pocketHalf = MX_POCKET_MM / 2;
-  const plateBottomY = height - MX_PLATE_THICKNESS_MM;
+  const plateBottomY = plateTopY - MX_PLATE_THICKNESS_MM;
   const chamferDrop = Math.max(1.0, pocketHalf - cutHalf);
   const chamferBottomY = plateBottomY - chamferDrop;
 
+  // Support-free right-side-up cavity: 16.4mm pocket -> 45-deg taper -> 14.1mm plate cutout
   const cutterGeo = buildLoftedRoundedSquare(
     [
       { y: -0.6, halfSize: pocketHalf, radius: 0.5 },
       { y: chamferBottomY, halfSize: pocketHalf, radius: 0.5 },
       { y: plateBottomY, halfSize: cutHalf, radius: 0.2 },
-      { y: height + 0.8, halfSize: cutHalf, radius: 0.2 },
+      { y: plateTopY + 1.2, halfSize: cutHalf, radius: 0.2 },
     ],
     3
   );
@@ -241,7 +289,7 @@ export function buildBaseGeometry(config: FidgetConfig): THREE.BufferGeometry {
   baseCutterMan.delete();
 
   if (holeCoords) {
-    const holeCyl = Manifold.cylinder(height + 2.0, holeRadius, holeRadius, 32, false)
+    const holeCyl = Manifold.cylinder(totalHeight + 2.0, holeRadius, holeRadius, 32, false)
       .rotate([-90, 0, 0])
       .translate([holeCoords.x, -1.0, holeCoords.z]);
     subParts.push(holeCyl);

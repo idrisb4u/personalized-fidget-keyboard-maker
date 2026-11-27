@@ -51,7 +51,7 @@ export async function exportAllSTLsAsZip(
 ): Promise<void> {
   const zip = new JSZip();
 
-  const baseBuffer = geometryToSTLBuffer(baseGeometry, 'flipped-for-bed');
+  const baseBuffer = geometryToSTLBuffer(baseGeometry, 'upright');
   zip.file(`fidget-base-${config.layout}-${config.keyCount}keys.stl`, baseBuffer);
 
   keycapGeometries.forEach((geo, idx) => {
@@ -63,6 +63,7 @@ export async function exportAllSTLsAsZip(
     'KeyForge 3D — Fidget Keyboard Print Guide',
     '==========================================',
     `Layout: ${config.layout} (${config.keyCount} keys)`,
+    `Recessed Bezel Shroud: ${config.shroudHeight.toFixed(1)}mm (hides mechanical switch housing)`,
     `Keyring Hole: ${config.hasKeyring ? `Yes (${config.keyringHoleDiameter}mm, ${config.keyringPosition})` : 'No'}`,
     `Switch Cutout: ${(14.0 + config.switchTolerance).toFixed(2)}mm x ${(14.0 + config.switchTolerance).toFixed(2)}mm (Cherry MX / Gateron / Kailh compatible)`,
     `Stem Fit Tolerance: ${config.stemTolerance}`,
@@ -71,7 +72,7 @@ export async function exportAllSTLsAsZip(
     '- Layer Height: 0.16mm or 0.20mm (0.16mm recommended for crisp legends)',
     '- Walls / Perimeters: 3 walls',
     '- Infill: 20% Gyroid or Grid',
-    '- Supports: NONE! Both base (oriented face-down) and keycaps print support-free.',
+    '- Supports: NONE! Both base (upright with 45-deg internal switch chamfers) and keycaps print support-free.',
     '- Multi-color tip: Add a filament color change at the top legend layers for embossed caps.',
   ].join('\n');
 

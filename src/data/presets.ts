@@ -45,7 +45,8 @@ export const DEFAULT_CONFIG: FidgetConfig = {
   legendDepth: 0.7,
   switchTolerance: 0.1,
   stemTolerance: 'standard',
-  baseHeight: 12.5,
+  baseHeight: 11.5,
+  shroudHeight: 8.6,
   keys: DEFAULT_KEYS.slice(0, 4),
 };
 
@@ -57,6 +58,24 @@ export interface PresetTemplate {
 }
 
 export const FIDGET_PRESETS: PresetTemplate[] = [
+  {
+    id: 'pastel-duo',
+    name: '2-Key Pastel Duo',
+    subtitle: 'Pocket hidden-switch bar',
+    config: {
+      keyCount: 2,
+      layout: 'straight',
+      caseStyle: 'chamfered',
+      baseColor: '#e8e6e1',
+      hasKeyring: true,
+      keyringPosition: 'right',
+      legendStyle: 'debossed',
+      keys: [
+        { id: 'k-1', legendKind: 'clipart', letter: 'A', clipartId: 'heart', color: '#4ca68a' },
+        { id: 'k-2', legendKind: 'clipart', letter: 'B', clipartId: 'star', color: '#4ca68a' },
+      ],
+    },
+  },
   {
     id: 'keychain-4',
     name: '4-Key Fidget Bar',

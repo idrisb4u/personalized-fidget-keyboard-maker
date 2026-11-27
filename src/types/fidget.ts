@@ -34,6 +34,7 @@ export interface FidgetConfig {
   switchTolerance: number;
   stemTolerance: StemTolerance;
   baseHeight: number;
+  shroudHeight: number;
   keys: KeyConfig[];
 }
 

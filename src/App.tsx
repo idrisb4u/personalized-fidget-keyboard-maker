@@ -92,6 +92,7 @@ export const App: React.FC = () => {
     config.keyringHoleDiameter,
     config.switchTolerance,
     config.baseHeight,
+    config.shroudHeight,
   ]);
 
   // Build Keycap Geometries (cached per key signature)
@@ -188,7 +189,7 @@ export const App: React.FC = () => {
     exportSingleSTL(
       baseGeometry,
       `fidget-base-${config.layout}-${config.keyCount}keys.stl`,
-      'flipped-for-bed'
+      'upright'
     );
   };
 

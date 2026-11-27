@@ -49,8 +49,9 @@ describe('Geometry Engine — Manifold & Cherry MX Spec Verification', () => {
       expect(report.boundaryEdges, `Layout ${cfg.layout} boundary`).toBe(0);
       expect(report.nonManifoldEdges, `Layout ${cfg.layout} nonManifold`).toBe(0);
       expect(report.isManifold, `Layout ${cfg.layout} failed`).toBe(true);
+      expect(report.boundingBoxMm.y).toBeCloseTo(cfg.baseHeight + cfg.shroudHeight, 1);
 
-      const stl = geometryToSTLBuffer(geo, 'flipped-for-bed');
+      const stl = geometryToSTLBuffer(geo, 'upright');
       expect(stl.byteLength).toBeGreaterThan(84);
       geo.dispose();
     }
