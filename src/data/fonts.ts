@@ -5,7 +5,7 @@ import comicUrl from '../assets/fonts/comic-neue-700.woff?url';
 import bubbleUrl from '../assets/fonts/titan-one-400.woff?url';
 import pacificoUrl from '../assets/fonts/pacifico-400.woff?url';
 import scriptUrl from '../assets/fonts/dancing-script-700.woff?url';
-import pixelUrl from '../assets/fonts/kenpixel.ttf?url';
+import pixelUrl from '../assets/fonts/press-start-2p-400.woff?url';
 
 export interface FontOption {
   id: KeyFontId;
@@ -86,6 +86,6 @@ export const KEY_FONT_OPTIONS: FontOption[] = [
     sample: '8b',
     cssFamily: "'KeyForgePixel', monospace",
     assetUrl: pixelUrl,
-    fileName: 'kenpixel.ttf',
+    fileName: 'press-start-2p-400.woff',
   },
 ];

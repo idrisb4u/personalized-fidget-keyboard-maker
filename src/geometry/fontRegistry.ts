@@ -43,10 +43,14 @@ export async function initFonts(): Promise<void> {
         loadedFonts.set(opt.id, parsed);
 
         if (typeof window !== 'undefined' && typeof FontFace !== 'undefined') {
-          const familyName = opt.cssFamily.split(',')[0].replace(/['"]/g, '').trim();
-          const face = new FontFace(familyName, buffer.slice(0));
-          await face.load();
-          document.fonts.add(face);
+          try {
+            const familyName = opt.cssFamily.split(',')[0].replace(/['"]/g, '').trim();
+            const face = new FontFace(familyName, buffer.slice(0));
+            await face.load();
+            document.fonts.add(face);
+          } catch {
+            // Cosmetic CSS preview fallback; OpenType 3D extrusion still works
+          }
         }
       }
     );
