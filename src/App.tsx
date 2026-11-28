@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Keyboard, FileArchive, Sparkles } from 'lucide-react';
-import { FidgetConfig, KeyConfig, ValidationReport, ViewMode } from './types/fidget';
+import { FidgetConfig, KeyConfig, KeyFontId, ValidationReport, ViewMode } from './types/fidget';
 import { DEFAULT_CONFIG, DEFAULT_KEYS, FIDGET_PRESETS } from './data/presets';
 import { computeKeySlots } from './geometry/layout';
 import { initManifold } from './geometry/manifoldEngine';
+import { initFonts } from './geometry/fontRegistry';
 import { buildBaseGeometry } from './geometry/baseBuilder';
 import { BuiltKeycap, buildKeycapGeometry } from './geometry/keycapBuilder';
 import { validateManifold } from './geometry/meshUtils';
@@ -46,7 +47,7 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     let mounted = true;
-    initManifold()
+    Promise.all([initManifold(), initFonts()])
       .then(() => {
         if (mounted) setManifoldReady(true);
       })
@@ -107,6 +108,7 @@ export const App: React.FC = () => {
       const sig = [
         key.legendKind,
         key.letter,
+        key.fontId ?? 'sans',
         key.clipartId,
         key.color,
         config.legendStyle,
@@ -168,6 +170,13 @@ export const App: React.FC = () => {
     setConfig((prev) => ({
       ...prev,
       keys: prev.keys.map((k) => ({ ...k, color: hex })),
+    }));
+  }, []);
+
+  const handleApplyFontToAllKeys = useCallback((fontId: KeyFontId) => {
+    setConfig((prev) => ({
+      ...prev,
+      keys: prev.keys.map((k) => ({ ...k, fontId })),
     }));
   }, []);
 
@@ -327,6 +336,7 @@ export const App: React.FC = () => {
             onUpdateConfig={handleUpdateConfig}
             onUpdateKey={handleUpdateKey}
             onApplyColorToAllKeys={handleApplyColorToAllKeys}
+            onApplyFontToAllKeys={handleApplyFontToAllKeys}
             onExportBase={handleExportBase}
             onExportKeycap={handleExportKeycap}
             onExportAllZip={handleExportAllZip}

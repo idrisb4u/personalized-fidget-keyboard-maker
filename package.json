@@ -10,9 +10,16 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fontsource/comic-neue": "^5.3.0",
+    "@fontsource/dancing-script": "^5.3.0",
+    "@fontsource/jetbrains-mono": "^5.3.0",
+    "@fontsource/pacifico": "^5.3.0",
+    "@fontsource/playfair-display": "^5.3.0",
+    "@fontsource/titan-one": "^5.3.0",
     "jszip": "^3.10.1",
     "lucide-react": "^0.511.0",
     "manifold-3d": "^3.5.5",
+    "opentype.js": "^2.0.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "three": "^0.179.0",

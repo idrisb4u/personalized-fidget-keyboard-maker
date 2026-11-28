@@ -200,7 +200,12 @@ export function buildKeycapGeometry(
   let legendGeo: THREE.BufferGeometry | null = null;
 
   if (key.legendKind === 'letter' && key.letter.trim().length > 0) {
-    legendGeo = buildLetterLegendGeometry(key.letter, 9.6, depth + overlap);
+    legendGeo = buildLetterLegendGeometry(
+      key.letter,
+      9.6,
+      depth + overlap,
+      key.fontId ?? 'sans'
+    );
   } else if (key.legendKind === 'clipart') {
     legendGeo = buildClipartLegendGeometry(key.clipartId, 9.6, depth + overlap);
   }

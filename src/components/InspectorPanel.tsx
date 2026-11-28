@@ -18,6 +18,7 @@ import {
   CaseStyle,
   FidgetConfig,
   KeyConfig,
+  KeyFontId,
   KeyringPosition,
   LayoutType,
   LegendKind,
@@ -25,6 +26,7 @@ import {
   StemTolerance,
 } from '../types/fidget';
 import { CLIPART_LIBRARY } from '../data/cliparts';
+import { KEY_FONT_OPTIONS } from '../data/fonts';
 import { BASE_PALETTE, KEYCAP_PALETTE } from '../data/presets';
 import { LAYOUT_OPTIONS } from '../geometry/layout';
 import { getKeycapFilename } from '../geometry/stlExporter';
@@ -42,6 +44,7 @@ interface InspectorPanelProps {
   onUpdateConfig: (updater: (prev: FidgetConfig) => FidgetConfig) => void;
   onUpdateKey: (idx: number, patch: Partial<KeyConfig>) => void;
   onApplyColorToAllKeys: (hex: string) => void;
+  onApplyFontToAllKeys: (fontId: KeyFontId) => void;
   onExportBase: () => void;
   onExportKeycap: (idx: number) => void;
   onExportAllZip: () => void;
@@ -58,6 +61,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   onUpdateConfig,
   onUpdateKey,
   onApplyColorToAllKeys,
+  onApplyFontToAllKeys,
   onExportBase,
   onExportKeycap,
   onExportAllZip,
@@ -407,7 +411,15 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                         style={{ backgroundColor: k.color }}
                       />
                       {k.legendKind === 'letter' ? (
-                        <span className="font-mono-tech">{k.letter || '?'}</span>
+                        <span
+                          style={{
+                            fontFamily:
+                              KEY_FONT_OPTIONS.find((f) => f.id === (k.fontId ?? 'sans'))
+                                ?.cssFamily ?? 'inherit',
+                          }}
+                        >
+                          {k.letter || '?'}
+                        </span>
                       ) : k.legendKind === 'clipart' ? (
                         <ClipartSvgPreview clipartId={k.clipartId} className="h-3.5 w-3.5" />
                       ) : (
@@ -456,29 +468,78 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               </div>
 
               {selectedKey.legendKind === 'letter' && (
-                <div className="space-y-2">
-                  <label className="block text-[11px] font-medium text-slate-400">
-                    Key Character or Short Label (up to 3 chars)
-                  </label>
-                  <input
-                    type="text"
-                    maxLength={3}
-                    value={selectedKey.letter}
-                    onChange={(e) => onUpdateKey(selectedKeyIndex, { letter: e.target.value })}
-                    placeholder="A, 1, ESC..."
-                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono-tech text-sm font-semibold text-white outline-none focus:border-indigo-500"
-                  />
-                  <div className="flex flex-wrap gap-1">
-                    {['A', 'W', 'S', 'D', 'ESC', 'OK', '?', '!'].map((quick) => (
+                <div className="space-y-3">
+                  <div className="space-y-2">
+                    <label className="block text-[11px] font-medium text-slate-400">
+                      Key Character or Short Label (up to 3 chars)
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={3}
+                      value={selectedKey.letter}
+                      onChange={(e) => onUpdateKey(selectedKeyIndex, { letter: e.target.value })}
+                      placeholder="A, 1, Joy..."
+                      style={{
+                        fontFamily:
+                          KEY_FONT_OPTIONS.find((f) => f.id === (selectedKey.fontId ?? 'sans'))
+                            ?.cssFamily ?? 'inherit',
+                      }}
+                      className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-base font-semibold text-white outline-none focus:border-indigo-500"
+                    />
+                    <div className="flex flex-wrap gap-1">
+                      {['A', 'W', 'S', 'D', 'ESC', 'OK', 'Joy', '!'].map((quick) => (
+                        <button
+                          key={quick}
+                          type="button"
+                          onClick={() => onUpdateKey(selectedKeyIndex, { letter: quick })}
+                          className="rounded border border-slate-800 bg-slate-900 px-2 py-0.5 font-mono-tech text-[11px] text-slate-300 hover:border-indigo-500/60 hover:text-white"
+                        >
+                          {quick}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Font Style Picker */}
+                  <div className="space-y-2 border-t border-slate-800/70 pt-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-medium text-slate-400">
+                        Letter Font Style
+                      </span>
                       <button
-                        key={quick}
                         type="button"
-                        onClick={() => onUpdateKey(selectedKeyIndex, { letter: quick })}
-                        className="rounded border border-slate-800 bg-slate-900 px-2 py-0.5 font-mono-tech text-[11px] text-slate-300 hover:border-indigo-500/60 hover:text-white"
+                        onClick={() => onApplyFontToAllKeys(selectedKey.fontId ?? 'sans')}
+                        className="flex items-center gap-1 text-[11px] text-indigo-400 hover:text-indigo-300"
                       >
-                        {quick}
+                        <Copy className="h-3 w-3" />
+                        Apply font to all
                       </button>
-                    ))}
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {KEY_FONT_OPTIONS.map((font) => {
+                        const active = (selectedKey.fontId ?? 'sans') === font.id;
+                        return (
+                          <button
+                            key={font.id}
+                            type="button"
+                            onClick={() => onUpdateKey(selectedKeyIndex, { fontId: font.id })}
+                            className={`flex items-center justify-between rounded-lg border px-2.5 py-2 text-left transition ${
+                              active
+                                ? 'border-indigo-500 bg-indigo-600/25 text-white ring-1 ring-indigo-500/50'
+                                : 'border-slate-800 bg-slate-950/70 text-slate-300 hover:border-slate-700 hover:text-white'
+                            }`}
+                          >
+                            <span className="truncate text-[11px] font-medium">{font.name}</span>
+                            <span
+                              className="ml-1.5 text-sm leading-none text-indigo-300"
+                              style={{ fontFamily: font.cssFamily }}
+                            >
+                              {font.sample}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
               )}

@@ -12,12 +12,22 @@ export type CaseStyle = 'rounded' | 'chamfered';
 export type KeyringPosition = 'left' | 'right' | 'top';
 export type StemTolerance = 'tight' | 'standard' | 'loose';
 export type AcousticProfile = 'loud' | 'pitch' | 'soft';
+export type KeyFontId =
+  | 'sans'
+  | 'serif'
+  | 'mono'
+  | 'comic'
+  | 'bubble'
+  | 'calligraphy'
+  | 'script'
+  | 'pixel';
 export type ViewMode = 'assembled' | 'exploded' | 'print-bed';
 
 export interface KeyConfig {
   id: string;
   legendKind: LegendKind;
   letter: string;
+  fontId?: KeyFontId;
   clipartId: string;
   color: string;
 }

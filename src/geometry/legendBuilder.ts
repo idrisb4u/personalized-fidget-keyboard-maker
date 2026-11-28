@@ -3,6 +3,8 @@ import { Font, FontData } from 'three/examples/jsm/loaders/FontLoader.js';
 import { TextGeometry } from 'three/examples/jsm/geometries/TextGeometry.js';
 import helvetikerBold from '../data/helvetiker_bold.typeface.json';
 import { getClipartById } from '../data/cliparts';
+import { KeyFontId } from '../types/fidget';
+import { getOpenTypeFont } from './fontRegistry';
 import { getManifold, manifoldToGeometry } from './manifoldEngine';
 import { prepareForCSG } from './meshUtils';
 import { parseSvgPathToShapePath } from './svgPathParser';
@@ -33,19 +35,15 @@ function orientLegendToTopFace(
   box.getSize(size);
   box.getCenter(center);
 
-  // Center in XY, put Z=0 at back
   extrudedInXY.translate(-center.x, -center.y, -box.min.z);
 
-  // Uniformly scale X and Y to fit comfortably inside maxSpanMm x maxSpanMm
   const maxDim = Math.max(size.x, size.y, 0.001);
   const scaleXY = maxSpanMm / maxDim;
   const scaleZ = depthMm / Math.max(size.z, 0.001);
   extrudedInXY.scale(scaleXY, scaleXY, scaleZ);
 
-  // Rotate -90 deg around X so local +Z becomes +Y (pointing up out of keycap top)
   extrudedInXY.rotateX(-Math.PI / 2);
 
-  // Ensure bottom sits exactly at Y=0
   extrudedInXY.computeBoundingBox();
   if (extrudedInXY.boundingBox) {
     extrudedInXY.translate(0, -extrudedInXY.boundingBox.min.y, 0);
@@ -55,19 +53,128 @@ function orientLegendToTopFace(
 }
 
 /**
- * Builds an extruded 3D letter/short-label geometry oriented facing +Y,
- * centered at (0, 0) in XZ with bottom at Y=0 and height = depthMm.
+ * Extrudes an array of 2D polygons using Manifold CrossSection (handles holes & overlapping
+ * cursive calligraphy joins cleanly) and orients the result facing +Y with bottom at Y=0.
+ */
+function extrudePolygonsToTopFace(
+  polys: Array<Array<[number, number]>>,
+  fillRule: 'NonZero' | 'EvenOdd',
+  targetSpanMm: number,
+  depthMm: number,
+  fuseCorners = false
+): THREE.BufferGeometry | null {
+  if (polys.length === 0) return null;
+  const { CrossSection } = getManifold();
+
+  const rawCs = CrossSection.ofPolygons(polys, fillRule);
+  const cs = fuseCorners ? rawCs.offset(0.15, 'Miter') : rawCs;
+  if (fuseCorners) rawCs.delete();
+  const bounds = cs.bounds();
+  const width = bounds.max[0] - bounds.min[0];
+  const height = bounds.max[1] - bounds.min[1];
+  if (width <= 0.001 || height <= 0.001) {
+    cs.delete();
+    return null;
+  }
+
+  const cx = (bounds.min[0] + bounds.max[0]) / 2;
+  const cy = (bounds.min[1] + bounds.max[1]) / 2;
+  const scale = targetSpanMm / Math.max(width, height);
+
+  const centeredScaled = cs.translate([-cx, -cy]).scale(scale);
+  cs.delete();
+
+  const extrudedMan = centeredScaled.extrude(depthMm);
+  centeredScaled.delete();
+
+  const geo = manifoldToGeometry(extrudedMan);
+  extrudedMan.delete();
+
+  geo.rotateX(-Math.PI / 2);
+  geo.computeBoundingBox();
+  if (geo.boundingBox) {
+    geo.translate(0, -geo.boundingBox.min.y, 0);
+  }
+  return geo;
+}
+
+/**
+ * Builds an extruded 3D letter/short-label geometry in the chosen font style,
+ * oriented facing +Y centered at (0, 0) in XZ with bottom at Y=0.
  */
 export function buildLetterLegendGeometry(
   rawText: string,
   maxSpanMm: number,
-  depthMm: number
+  depthMm: number,
+  fontId: KeyFontId = 'sans'
 ): THREE.BufferGeometry | null {
+  const trimmed = rawText.trim().slice(0, 3);
+  if (!trimmed) return null;
+
+  const targetSpan = trimmed.length === 1 ? maxSpanMm * 0.78 : maxSpanMm * 0.94;
+
+  // Use OpenType.js + Manifold CrossSection for serif, mono, comic, bubble, calligraphy, script, pixel
+  if (fontId !== 'sans') {
+    const otFont = getOpenTypeFont(fontId);
+    if (otFont) {
+      const otPath = otFont.getPath(trimmed, 0, 0, 72);
+      const shapePath = new THREE.ShapePath();
+      let startX = 0;
+      let startY = 0;
+
+      for (const cmd of otPath.commands) {
+        switch (cmd.type) {
+          case 'M':
+            startX = cmd.x ?? 0;
+            startY = cmd.y ?? 0;
+            shapePath.moveTo(startX, startY);
+            break;
+          case 'L':
+            shapePath.lineTo(cmd.x ?? 0, cmd.y ?? 0);
+            break;
+          case 'Q':
+            shapePath.quadraticCurveTo(cmd.x1 ?? 0, cmd.y1 ?? 0, cmd.x ?? 0, cmd.y ?? 0);
+            break;
+          case 'C':
+            shapePath.bezierCurveTo(
+              cmd.x1 ?? 0,
+              cmd.y1 ?? 0,
+              cmd.x2 ?? 0,
+              cmd.y2 ?? 0,
+              cmd.x ?? 0,
+              cmd.y ?? 0
+            );
+            break;
+          case 'Z':
+            shapePath.lineTo(startX, startY);
+            break;
+        }
+      }
+
+      const polys: Array<Array<[number, number]>> = [];
+      for (const sub of shapePath.subPaths) {
+        const pts = sub.getPoints(12);
+        if (pts.length >= 3) {
+          polys.push(pts.map((p) => [p.x, -p.y]));
+        }
+      }
+
+      const built = extrudePolygonsToTopFace(
+        polys,
+        'NonZero',
+        targetSpan,
+        depthMm,
+        fontId === 'pixel'
+      );
+      if (built) return built;
+    }
+  }
+
+  // Default / fallback: bundled Helvetiker Bold typeface
   const font = getFont();
   const supportedGlyphs = (font.data as unknown as { glyphs?: Record<string, unknown> }).glyphs ?? {};
-  const filtered = Array.from(rawText.trim())
+  const filtered = Array.from(trimmed)
     .filter((ch) => Boolean(supportedGlyphs[ch]))
-    .slice(0, 3)
     .join('');
   if (!filtered) return null;
 
@@ -79,8 +186,6 @@ export function buildLetterLegendGeometry(
     bevelEnabled: false,
   });
 
-  // Shrink span slightly for single characters vs multi-char labels
-  const targetSpan = filtered.length === 1 ? maxSpanMm * 0.78 : maxSpanMm * 0.94;
   return orientLegendToTopFace(geo, targetSpan, depthMm);
 }
 
@@ -96,8 +201,6 @@ export function buildClipartLegendGeometry(
   const { CrossSection } = getManifold();
   const item = getClipartById(clipartId);
 
-  // Convert each SVG path's subpaths into a 2D CrossSection (EvenOdd handles holes like eyes/mouths),
-  // then union all paths in 2D so overlapping shapes (like 4-leaf clover) merge cleanly!
   const csParts: ReturnType<typeof CrossSection.ofPolygons>[] = [];
   for (const d of item.paths) {
     const shapePath = parseSvgPathToShapePath(d);
@@ -129,7 +232,6 @@ export function buildClipartLegendGeometry(
   const centeredScaled = unioned.translate([-cx, -cy]).scale(scale);
   unioned.delete();
 
-  // Extrude along +Z by depthMm, then convert to Three.js and rotate -90 deg X so it faces +Y
   const extrudedMan = centeredScaled.extrude(depthMm);
   centeredScaled.delete();
 

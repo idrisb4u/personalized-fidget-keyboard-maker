@@ -1,7 +1,9 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { CLIPART_LIBRARY } from '../../data/cliparts';
+import { KEY_FONT_OPTIONS } from '../../data/fonts';
 import { DEFAULT_CONFIG } from '../../data/presets';
 import { buildBaseGeometry } from '../baseBuilder';
+import { initFonts } from '../fontRegistry';
 import { buildKeycapGeometry } from '../keycapBuilder';
 import { computeKeySlots } from '../layout';
 import { initManifold } from '../manifoldEngine';
@@ -10,7 +12,7 @@ import { FidgetConfig, LayoutType } from '../../types/fidget';
 
 describe('Geometry Engine — Manifold & Cherry MX Spec Verification', () => {
   beforeAll(async () => {
-    await initManifold();
+    await Promise.all([initManifold(), initFonts()]);
   });
   it('computes centered 19.05mm pitch slots for all layouts', () => {
     const layouts: LayoutType[] = [
@@ -83,6 +85,36 @@ describe('Geometry Engine — Manifold & Cherry MX Spec Verification', () => {
       built.geometry.dispose();
     }
   });
+
+  it('builds watertight manifold keycaps for every font style (sans, serif, mono, comic, bubble, calligraphy, script, pixel)', () => {
+    const samples = ['A', 'B', 'Hi!', 'Joy'];
+    for (const font of KEY_FONT_OPTIONS) {
+      for (const text of samples) {
+        const built = buildKeycapGeometry(
+          {
+            id: `font-${font.id}-${text}`,
+            legendKind: 'letter',
+            letter: text,
+            fontId: font.id,
+            clipartId: 'heart',
+            color: '#e05a47',
+          },
+          {
+            legendStyle: 'embossed',
+            legendDepth: 0.7,
+            stemTolerance: 'standard',
+            acousticProfile: 'soft',
+          }
+        );
+        const report = validateManifold(built.geometry);
+        expect(
+          report.isManifold,
+          `Font ${font.id} ("${text}") failed manifold check (boundary=${report.boundaryEdges}, nonManifold=${report.nonManifoldEdges})`
+        ).toBe(true);
+        built.geometry.dispose();
+      }
+    }
+  }, 25000);
 
   it('builds watertight manifold keycaps for every clipart in library', () => {
     for (const clip of CLIPART_LIBRARY) {

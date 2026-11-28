@@ -5,7 +5,7 @@ A real-time WYSIWYG 3D CAD studio for designing and exporting 3D-printable **Che
 ## Features
 
 - **Configurable Key Count & Layouts**: 1 to 9 keys in **Straight Line**, **Vertical Stick**, **Right Angle (L)**, **Compact Grid**, **T-Cluster / WASD**, and **Staggered Rows**.
-- **Per-Key Customization**: Click any key directly in the 3D viewport or inspector to set individual **letters/labels**, **24 crisp vector cliparts**, or **blank** caps, plus **Raised (Embossed)** or **Recessed (Debossed)** 3D relief and custom colorways.
+- **Per-Key Customization**: Click any key directly in the 3D viewport or inspector to set individual **letters/labels** across **8 bundled 3D fonts** (`Modern Sans`, `Classic Serif`, `Tech Mono`, `Comic Sans`, `Bubble`, `Calligraphy`, `Fine Script`, `Retro Pixel`), **24 crisp vector cliparts**, or **blank** caps, plus **Raised (Embossed)** or **Recessed (Debossed)** 3D relief and custom colorways.
 - **Keyring Loop**: Optional integrated keyring hole with configurable anchor side (`Left`, `Top`, `Right`) and hole diameter (`3.5mm–6.5mm`).
 - **Cherry MX Standard Compatibility & Hidden-Switch Case**:
   - Minimal-filament recessed bezel (`7.8 mm` shroud above plate, `1.6 mm` printable 3-wall outer rim, `9.8–10.2 mm` lower cavity) conceals the mechanical switch housing & stem while protecting `8.3 mm` switch pins
